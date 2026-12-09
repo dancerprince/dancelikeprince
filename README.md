@@ -38,11 +38,18 @@ npm run ig:login
 npm run dev   # http://localhost:4321
 ```
 
+### Instagram login requires a desktop
+
+Run `npm run ig:login` from a terminal on a computer with a graphical desktop. Enter your credentials and complete any verification in the browser. Leave the window open until the terminal confirms the session was saved; there is no need to press Enter. The script loads `.env` for browser settings but does not read Instagram credentials from it. The headless workspace and GitHub Actions can run sync with the resulting `IG_STORAGE_STATE`; they do not perform the interactive login.
+
 ### GitHub
 1. Use [`dancerprince/dancelikeprince`](https://github.com/dancerprince/dancelikeprince) as `origin`, and push the project to its `main` branch. Keep the existing repository history.
 2. Go to **Settings → Secrets and variables → Actions** and add:
-   - `IG_STORAGE_STATE`: the contents of `data/ig-state.b64`
+   - `IG_STORAGE_STATE`: the contents of `data/ig-state.b64`, generated only after a successful Instagram login. It contains browser session data, not your username and password. Base64 is not encryption; never share either state file.
    - `GEMINI_API_KEY`: a free key from https://aistudio.google.com/apikey
+
+   Or upload the session directly from the project folder without printing it: `gh secret set IG_STORAGE_STATE --repo dancerprince/dancelikeprince < data/ig-state.b64`.
+
 3. Go to **Settings → Pages** and set the source to **GitHub Actions**.
 4. Go to **Actions → "Sync Instagram → Blog" → Run workflow** and set `max_pages` to `50` for the first full backfill. After that, the cron uses 3 pages.
 

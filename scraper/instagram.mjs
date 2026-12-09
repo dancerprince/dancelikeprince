@@ -4,6 +4,9 @@ import { openBrowser } from './lib/browser.mjs';
 import fs from 'node:fs/promises';
 import { download, UA } from './lib/media.mjs';
 import { readJson, writeJson, exists, p, jitter } from './lib/state.mjs';
+import { parseInstagramSession } from './lib/ig-session.mjs';
+import { fetchInstagramJson, requireProfile, validateProfilePage } from './lib/ig-profile.mjs';
+import { collectProfilePostLinks, queuePagePosts, readPagePost } from './lib/ig-page-posts.mjs';
 
 const TARGET = process.env.IG_TARGET || 'dancelikeprince';
 const MAX_PAGES = Number(process.env.IG_MAX_PAGES || 3);
@@ -11,9 +14,9 @@ const APP_ID = '936619743392459';
 
 async function loadState() {
   if (process.env.IG_STORAGE_STATE) {
-    return JSON.parse(Buffer.from(process.env.IG_STORAGE_STATE, 'base64').toString('utf8'));
+    return parseInstagramSession(process.env.IG_STORAGE_STATE, { base64: true });
   }
-  if (await exists('data/ig-state.json')) return JSON.parse(await fs.readFile(p('data/ig-state.json'), 'utf8'));
+  if (await exists('data/ig-state.json')) return parseInstagramSession(await fs.readFile(p('data/ig-state.json'), 'utf8'));
   return undefined;
 }
 
@@ -32,10 +35,25 @@ async function saveMedia(m, dir, i) {
 }
 
 async function main() {
-  const storageState = await loadState();
+  let storageState;
+  try {
+    storageState = await loadState();
+  } catch (error) {
+    console.error('::error::Could not load Instagram storage state:', error.message);
+    process.exitCode = 1;
+    return;
+  }
   if (!storageState) console.warn('[ig] no session – public data only, likely to be limited');
 
   const browser = await openBrowser({ headless: true, args: ['--disable-blink-features=AutomationControlled'] });
+  try {
+    await sync(browser, storageState);
+  } finally {
+    await browser.close();
+  }
+}
+
+async function sync(browser, storageState) {
   const context = await browser.newContext({
     storageState,
     userAgent: UA,
@@ -45,28 +63,16 @@ async function main() {
   await context.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => undefined }));
   const page = await context.newPage();
 
-  await page.goto(`https://www.instagram.com/${TARGET}/`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  const navigation = await page.goto(`https://www.instagram.com/${encodeURIComponent(TARGET)}/`, {
+    waitUntil: 'domcontentloaded', timeout: 60000,
+  });
   await jitter();
-  const url = page.url();
-  if (/challenge|checkpoint|accounts\/login|suspended/.test(url)) {
-    console.warn(`::warning::Instagram blocked the session (${url}). Refresh IG_STORAGE_STATE with npm run ig:login.`);
-    await browser.close();
-    return;
-  }
+  const pageStatus = navigation?.status();
+  validateProfilePage(page.url(), pageStatus);
 
   const api = async (path) => {
     await jitter(1200, 3500);
-    return page.evaluate(
-      async ({ path, APP_ID }) => {
-        const r = await fetch(path, {
-          credentials: 'include',
-          headers: { 'x-ig-app-id': APP_ID, 'x-requested-with': 'XMLHttpRequest' },
-        });
-        if (!r.ok) return { __error: r.status };
-        return r.json();
-      },
-      { path, APP_ID },
-    );
+    return page.evaluate(fetchInstagramJson, { path, appId: APP_ID });
   };
 
   const seen = await readJson('data/seen.json', { posts: [], stories: [] });
@@ -75,13 +81,28 @@ async function main() {
   const pending = await readJson('data/new-posts.json', []);
 
   // ---- Profile ----
-  const prof = await api(`/api/v1/users/web_profile_info/?username=${TARGET}`);
-  const user = prof?.data?.user;
-  if (!user) {
-    console.warn('::warning::Could not load profile', JSON.stringify(prof).slice(0, 200));
-    await browser.close();
+  const profile = await api(`/api/v1/users/web_profile_info/?username=${encodeURIComponent(TARGET)}`);
+  if (profile?.__error === 404 && profile.__reason === 'http' && pageStatus === 200) {
+    validateProfilePage(page.url());
+    console.warn('[ig] profile endpoint returned HTTP 404; trying the visible profile grid');
+    const links = await collectProfilePostLinks(page, MAX_PAGES);
+    if (!links.length) {
+      throw new Error('Instagram profile endpoint returned HTTP 404 and the visible grid contained no post links. Check that you can see the posts in your desktop browser.');
+    }
+    let failures = 0;
+    const added = await queuePagePosts(links, seenPosts, pending,
+      (link) => readPagePost(page, link, download),
+      (link, error) => {
+        failures++;
+        console.warn(`[ig] could not import post ${link.id}: ${error.message}`);
+      });
+    if (failures && !added) throw new Error('Instagram displayed post links, but none of the new posts could be imported. See the post warnings above.');
+    await writeJson('data/new-posts.json', pending);
+    await writeJson('data/seen.json', { ...seen, posts: [...seenPosts] });
+    console.log(`[ig] grid fallback: ${links.length} discovered, ${added} new posts, ${pending.length} pending, ${failures} failed; live stories and highlights skipped`);
     return;
   }
+  const user = requireProfile(profile, pageStatus);
   const avatar = await download(user.profile_pic_url_hd || user.profile_pic_url, 'media/ig/profile/avatar');
   await writeJson('src/data/profile.json', {
     username: user.username,
@@ -198,10 +219,9 @@ async function main() {
   await writeJson('data/new-posts.json', pending);
   await writeJson('data/seen.json', { posts: [...seenPosts], stories: [...seenStories] });
   console.log(`[ig] done: ${added} new posts, ${pending.length} pending stories to write`);
-  await browser.close();
 }
 
 main().catch((e) => {
-  console.error('::warning::Instagram sync failed:', e.message);
-  process.exit(0); // never break the pipeline; next cron retries
+  console.error('::error::Instagram sync failed:', e.message);
+  process.exitCode = 1;
 });

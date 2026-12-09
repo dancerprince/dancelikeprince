@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       max_pages:
-        description: 'Feed pages to walk (12 posts each). Use 50 for the first full backfill.'
+        description: 'Feed pages or browser grid batches to scan. Start with 3.'
         default: '3'
 
 permissions:
@@ -30,13 +30,20 @@ jobs:
           node-version: 20
       - run: npm ci || npm install
       - run: npx playwright install --with-deps chromium
+      - name: Test Instagram import
+        run: node --test
 
       - name: Scrape Instagram (agentic browser)
         env:
           IG_STORAGE_STATE: ${{ secrets.IG_STORAGE_STATE }}
           IG_TARGET: dancelikeprince
           IG_MAX_PAGES: ${{ inputs.max_pages || '3' }}
-        run: node scraper/instagram.mjs
+        run: |
+          if [ -z "$IG_STORAGE_STATE" ]; then
+            echo '::error::Missing IG_STORAGE_STATE. Run npm run ig:login locally and upload data/ig-state.b64 as a repository secret.'
+            exit 1
+          fi
+          node scraper/instagram.mjs
 
       - name: Write stories with Gemini
         env:
