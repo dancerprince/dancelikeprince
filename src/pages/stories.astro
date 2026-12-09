@@ -1,0 +1,31 @@
+---
+import Base from '../layouts/Base.astro';
+import StoriesRing from '../components/StoriesRing.astro';
+import storiesJson from '../data/stories.json';
+const stories = storiesJson as any[];
+---
+<Base title="Stories" description="Instagram stories and highlights, archived.">
+  <section class="spotlight">
+    <div class="mx-auto max-w-6xl px-4 pb-6 pt-14">
+      <h1 class="text-5xl font-extrabold">Stories</h1>
+      <p class="mt-3 text-stone-600 dark:text-stone-300">Highlights and every story captured since the sync began. Tap to play.</p>
+    </div>
+  </section>
+  <StoriesRing />
+  {stories.length === 0
+    ? <p class="py-20 text-center text-stone-500">No stories archived yet.</p>
+    : (
+    <div class="mx-auto mt-8 grid max-w-6xl grid-cols-2 gap-4 px-4 sm:grid-cols-3 lg:grid-cols-5">
+      {stories.map((s, i) => (
+        <button type="button" data-story-open={i} class="reveal group relative aspect-[9/16] overflow-hidden rounded-3xl bg-stage-900 text-left">
+          <img src={s.cover || s.items[0]?.poster} alt="" loading="lazy" class="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+          <span class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></span>
+          <span class="absolute bottom-3 left-3 right-3 text-white">
+            <span class="block font-display font-bold leading-tight">{s.title}</span>
+            <span class="text-xs opacity-75">{s.items.length} {s.items.length === 1 ? 'slide' : 'slides'}</span>
+          </span>
+        </button>
+      ))}
+    </div>
+  )}
+</Base>

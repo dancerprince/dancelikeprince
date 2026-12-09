@@ -1,0 +1,31 @@
+---
+import type { CollectionEntry } from 'astro:content';
+interface Props { post: CollectionEntry<'posts'>; featured?: boolean; }
+const { post, featured = false } = Astro.props;
+const d = post.data;
+const date = d.date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+---
+<article class:list={['reveal group card overflow-hidden transition hover:-translate-y-1 hover:shadow-2xl hover:shadow-spot-pink/10', featured && 'md:col-span-2 md:row-span-2']}
+  data-source={d.source} data-year={d.date.getFullYear()}>
+  <a href={`/blog/${post.slug}/`} class="block">
+    <div class:list={['relative overflow-hidden', featured ? 'aspect-[4/3]' : 'aspect-square']}>
+      {d.cover
+        ? <img src={d.cover} alt="" loading="lazy" decoding="async" class="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+        : <div class="spotlight h-full w-full bg-stage-900"></div>}
+      <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/0"></div>
+      <span class="absolute left-3 top-3 chip bg-black/40 text-white ring-white/20 backdrop-blur">
+        {d.source === 'instagram' ? '◎ Instagram' : '✎ Journal'}
+      </span>
+      {(d.images.length > 1 || d.videos.length > 0) && (
+        <span class="absolute right-3 top-3 chip bg-black/40 text-white ring-white/20 backdrop-blur">
+          {d.videos.length ? '▶' : `1/${d.images.length}`}
+        </span>
+      )}
+      <div class="absolute inset-x-0 bottom-0 p-5 text-white">
+        <time class="text-xs opacity-80" datetime={d.date.toISOString()}>{date}</time>
+        <h3 class:list={['mt-1 font-bold leading-tight', featured ? 'text-3xl' : 'text-lg']}>{d.title}</h3>
+      </div>
+    </div>
+    {featured && d.summary && <p class="p-5 text-stone-600 dark:text-stone-300">{d.summary}</p>}
+  </a>
+</article>

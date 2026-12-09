@@ -1,0 +1,20 @@
+---
+import Base from '../layouts/Base.astro';
+import profile from '../data/profile.json';
+---
+<Base title="About" description={profile.biography}>
+  <section class="spotlight">
+    <div class="mx-auto grid max-w-4xl items-center gap-10 px-4 py-20 md:grid-cols-[auto_1fr]">
+      <div class="ring-gradient h-48 w-48 rounded-full p-1.5">
+        {profile.avatar
+          ? <img src={profile.avatar} alt={profile.fullName} class="h-full w-full rounded-full object-cover" />
+          : <div class="h-full w-full rounded-full bg-stage-900"></div>}
+      </div>
+      <div class="reveal">
+        <h1 class="text-5xl font-extrabold">{profile.fullName}</h1>
+        <p class="mt-4 whitespace-pre-line text-lg text-stone-600 dark:text-stone-300">{profile.biography}</p>
+        <p class="mt-6 text-stone-500">This site mirrors <a class="text-spot-pink underline" href={`https://www.instagram.com/${profile.username}/`} rel="me noopener" target="_blank">@{profile.username}</a> automatically. Each new post becomes a story here, and the old WordPress journal is archived in full.</p>
+      </div>
+    </div>
+  </section>
+</Base>

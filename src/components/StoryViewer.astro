@@ -1,0 +1,95 @@
+---
+interface Props { stories: any[]; }
+const { stories } = Astro.props;
+---
+<div id="story-viewer" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/95" role="dialog" aria-modal="true" aria-label="Story viewer">
+  <div class="relative h-full max-h-[100dvh] w-full max-w-[min(100vw,56.25dvh)] overflow-hidden bg-black sm:rounded-2xl sm:h-[92dvh]">
+    <div id="sv-bars" class="absolute inset-x-2 top-2 z-20 flex gap-1"></div>
+    <div class="absolute inset-x-3 top-6 z-20 flex items-center justify-between text-white">
+      <p id="sv-title" class="font-display text-sm font-bold drop-shadow"></p>
+      <div class="flex gap-1">
+        <button id="sv-pause" class="rounded-full p-2 hover:bg-white/10" aria-label="Pause">❚❚</button>
+        <button id="sv-close" class="rounded-full p-2 text-xl leading-none hover:bg-white/10" aria-label="Close">✕</button>
+      </div>
+    </div>
+    <div id="sv-stage" class="flex h-full w-full items-center justify-center"></div>
+    <button id="sv-prev" class="absolute inset-y-0 left-0 z-10 w-1/3" aria-label="Previous"></button>
+    <button id="sv-next" class="absolute inset-y-0 right-0 z-10 w-2/3" aria-label="Next"></button>
+  </div>
+</div>
+<script type="application/json" id="sv-data" set:html={JSON.stringify(stories)} />
+<script>
+  type Item = { type: 'image' | 'video'; src: string; poster?: string; takenAt: string };
+  const data: { title: string; items: Item[] }[] = JSON.parse(document.getElementById('sv-data')!.textContent || '[]');
+  const root = document.getElementById('story-viewer')!;
+  const stage = document.getElementById('sv-stage')!;
+  const bars = document.getElementById('sv-bars')!;
+  const title = document.getElementById('sv-title')!;
+  const DURATION = 5000;
+  let g = 0, i = 0, start = 0, elapsed = 0, paused = false, raf = 0, video: HTMLVideoElement | null = null;
+
+  function render() {
+    const group = data[g]; const item = group.items[i];
+    title.textContent = `${group.title} · ${new Date(item.takenAt).toLocaleDateString()}`;
+    bars.innerHTML = group.items.map((_, k) =>
+      `<div class="h-0.5 flex-1 overflow-hidden rounded bg-white/30"><div class="h-full bg-white" style="width:${k < i ? 100 : 0}%"></div></div>`).join('');
+    stage.innerHTML = '';
+    video = null;
+    if (item.type === 'video') {
+      video = document.createElement('video');
+      Object.assign(video, { src: item.src, poster: item.poster || '', autoplay: true, playsInline: true, muted: false });
+      video.className = 'h-full w-full object-contain';
+      video.onended = next;
+      video.play().catch(() => { video!.muted = true; video!.play(); });
+      stage.append(video);
+    } else {
+      const img = new Image(); img.src = item.src; img.alt = ''; img.className = 'h-full w-full object-contain';
+      stage.append(img);
+    }
+    elapsed = 0; start = performance.now();
+    // preload next
+    const nx = group.items[i + 1]; if (nx?.type === 'image') new Image().src = nx.src;
+  }
+  function tick(now: number) {
+    if (!paused) {
+      const bar = bars.children[i]?.firstElementChild as HTMLElement | undefined;
+      let pct: number;
+      if (video && video.duration) pct = (video.currentTime / video.duration) * 100;
+      else { pct = ((elapsed + now - start) / DURATION) * 100; if (!video && pct >= 100) { next(); } }
+      if (bar) bar.style.width = Math.min(pct, 100) + '%';
+    }
+    raf = requestAnimationFrame(tick);
+  }
+  function next() { if (i < data[g].items.length - 1) i++; else if (g < data.length - 1) { g++; i = 0; } else return close(); render(); }
+  function prev() { if (i > 0) i--; else if (g > 0) { g--; i = data[g].items.length - 1; } else i = 0; render(); }
+  function setPaused(p: boolean) {
+    const now = performance.now();
+    if (p && !paused) elapsed += now - start; else if (!p && paused) start = now;
+    paused = p; p ? video?.pause() : video?.play();
+  }
+  function open(idx: number) {
+    if (!data[idx]?.items.length) return;
+    g = idx; i = 0; paused = false; root.classList.replace('hidden', 'flex'); document.body.style.overflow = 'hidden';
+    render(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick);
+  }
+  function close() { root.classList.replace('flex', 'hidden'); stage.innerHTML = ''; cancelAnimationFrame(raf); document.body.style.overflow = ''; }
+
+  document.querySelectorAll<HTMLElement>('[data-story-open]').forEach((b) => b.addEventListener('click', () => open(Number(b.dataset.storyOpen))));
+  document.getElementById('sv-next')!.onclick = next;
+  document.getElementById('sv-prev')!.onclick = prev;
+  document.getElementById('sv-close')!.onclick = close;
+  document.getElementById('sv-pause')!.onclick = () => setPaused(!paused);
+  addEventListener('keydown', (e) => {
+    if (root.classList.contains('hidden')) return;
+    if (e.key === 'Escape') close(); if (e.key === 'ArrowRight') next(); if (e.key === 'ArrowLeft') prev(); if (e.key === ' ') { e.preventDefault(); setPaused(!paused); }
+  });
+  // hold to pause, swipe down to close, swipe sideways between groups
+  let sx = 0, sy = 0;
+  root.addEventListener('pointerdown', (e) => { sx = e.clientX; sy = e.clientY; setPaused(true); });
+  root.addEventListener('pointerup', (e) => {
+    setPaused(false);
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (dy > 90) close();
+    else if (Math.abs(dx) > 70) { if (dx < 0 && g < data.length - 1) { g++; i = 0; render(); } else if (dx > 0 && g > 0) { g--; i = 0; render(); } }
+  });
+</script>

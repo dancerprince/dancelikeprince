@@ -1,0 +1,89 @@
+---
+import Base from '../../layouts/Base.astro';
+import PostCard from '../../components/PostCard.astro';
+import { getPosts } from '../../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post, i) => ({
+    params: { slug: post.slug },
+    props: { post, newer: posts[i - 1], older: posts[i + 1], related: posts.filter((p) => p !== post && p.data.tags.some((t) => post.data.tags.includes(t))).slice(0, 3) },
+  }));
+}
+const { post, newer, older, related } = Astro.props;
+const { Content } = await post.render();
+const d = post.data;
+// Ordered carousel slides; older entries without `media` fall back to videos + images.
+const media = d.media ?? [
+  ...d.videos.map((src) => ({ type: 'video' as const, src, poster: undefined })),
+  ...(d.videos.length ? [] : d.images).map((src) => ({ type: 'image' as const, src, poster: undefined })),
+];
+// WordPress posts keep their images inline in the body instead.
+const showCarousel = d.source === 'instagram' && media.length > 0;
+const date = d.date.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+---
+<Base title={d.title} description={d.summary} image={d.cover}>
+  <article class="mx-auto max-w-3xl px-4 pt-10">
+    <a href="/blog/" class="text-sm text-stone-500 hover:text-spot-pink">← All stories</a>
+    <header class="reveal mt-6">
+      <p class="text-sm text-stone-500"><time datetime={d.date.toISOString()}>{date}</time> · {d.source === 'instagram' ? 'Instagram' : 'Journal'}</p>
+      <h1 class="mt-3 text-4xl font-extrabold leading-tight sm:text-5xl">{d.title}</h1>
+      {d.tags.length > 0 && <div class="mt-4 flex flex-wrap gap-2">{d.tags.map((t) => <span class="chip">#{t}</span>)}</div>}
+    </header>
+
+    {showCarousel ? (
+      <div class="relative mt-8">
+        <div id="carousel" class="no-scrollbar flex snap-x snap-mandatory overflow-x-auto rounded-3xl bg-black">
+          {media.map((m) => (
+            <div class="w-full shrink-0 snap-center">
+              {m.type === 'video'
+                ? <video src={m.src} poster={m.poster} controls playsinline preload="metadata" class="mx-auto max-h-[80dvh] w-full object-contain"></video>
+                : <button type="button" class="block w-full" data-lightbox={m.src} data-group="post"><img src={m.src} alt="" class="mx-auto max-h-[80dvh] w-full object-contain" /></button>}
+            </div>
+          ))}
+        </div>
+        {media.length > 1 && (
+          <div class="mt-3 flex justify-center gap-1.5" id="dots">
+            {media.map((_, i) => <button class:list={['h-2 rounded-full bg-stone-400 transition-all', i === 0 ? 'w-6 bg-spot-pink' : 'w-2']} aria-label={`Slide ${i + 1}`} data-i={i}></button>)}
+          </div>
+        )}
+      </div>
+    ) : d.cover && d.source === 'wordpress' && (
+      <img src={d.cover} alt="" class="mt-8 w-full rounded-3xl" />
+    )}
+
+    <div class="prose-blog reveal mt-10"><Content /></div>
+
+    {d.caption && (
+      <details class="card mt-10 p-5 text-sm">
+        <summary class="cursor-pointer font-semibold">Original caption</summary>
+        <p class="mt-3 whitespace-pre-line text-stone-600 dark:text-stone-300">{d.caption}</p>
+      </details>
+    )}
+    <div class="mt-8 flex flex-wrap gap-3">
+      {d.igUrl && <a href={d.igUrl} target="_blank" rel="noopener" class="rounded-full bg-gradient-to-r from-spot-amber via-spot-pink to-spot-violet px-5 py-2.5 font-semibold text-white">View on Instagram ↗</a>}
+    </div>
+
+    <nav class="mt-16 grid gap-4 sm:grid-cols-2" aria-label="More posts">
+      {newer && <a href={`/blog/${newer.slug}/`} class="card p-5 hover:ring-spot-pink"><span class="text-xs text-stone-500">← Newer</span><p class="font-display font-bold">{newer.data.title}</p></a>}
+      {older && <a href={`/blog/${older.slug}/`} class="card p-5 text-right hover:ring-spot-pink sm:col-start-2"><span class="text-xs text-stone-500">Older →</span><p class="font-display font-bold">{older.data.title}</p></a>}
+    </nav>
+  </article>
+  {related.length > 0 && (
+    <section class="mx-auto mt-16 max-w-6xl px-4">
+      <h2 class="mb-6 text-2xl font-bold">Keep reading</h2>
+      <div class="grid gap-5 sm:grid-cols-3">{related.map((p) => <PostCard post={p} />)}</div>
+    </section>
+  )}
+</Base>
+<script>
+  const c = document.getElementById('carousel');
+  const dots = [...document.querySelectorAll<HTMLElement>('#dots [data-i]')];
+  if (c && dots.length) {
+    c.addEventListener('scroll', () => {
+      const i = Math.round(c.scrollLeft / c.clientWidth);
+      dots.forEach((d, k) => { d.classList.toggle('w-6', k === i); d.classList.toggle('bg-spot-pink', k === i); d.classList.toggle('w-2', k !== i); });
+    }, { passive: true });
+    dots.forEach((d) => d.addEventListener('click', () => c.scrollTo({ left: Number(d.dataset.i) * c.clientWidth, behavior: 'smooth' })));
+  }
+</script>

@@ -1,0 +1,30 @@
+{
+  "name": "prasanthprince-blog",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "import:wp": "node scraper/wordpress.mjs",
+    "ig:login": "node scraper/ig-login.mjs",
+    "sync:ig": "node scraper/instagram.mjs",
+    "stories": "node scraper/story-writer.mjs",
+    "sync": "node scraper/instagram.mjs && node scraper/story-writer.mjs"
+  },
+  "dependencies": {
+    "@astrojs/rss": "^4.0.9",
+    "@astrojs/sitemap": "~3.2.1",
+    "@astrojs/tailwind": "^5.1.2",
+    "astro": "^4.16.18",
+    "tailwindcss": "^3.4.15"
+  },
+  "devDependencies": {
+    "playwright": "1.49.1",
+    "sharp": "^0.33.5"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

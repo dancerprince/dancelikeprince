@@ -1,0 +1,43 @@
+---
+import profile from '../data/profile.json';
+interface Props { postCount: number; storyCount: number; }
+const { postCount, storyCount } = Astro.props;
+const initials = profile.fullName.split(' ').map((w) => w[0]).join('').slice(0, 2);
+---
+<section class="spotlight relative overflow-hidden">
+  <div id="hero-parallax" class="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-14 md:grid-cols-[1.3fr_1fr] md:pt-24">
+    <div class="reveal">
+      <p class="mb-4 inline-flex items-center gap-2 chip">
+        <span class="h-2 w-2 animate-pulse rounded-full bg-spot-pink"></span> Live from @{profile.username}
+      </p>
+      <h1 class="text-5xl font-extrabold leading-[0.95] sm:text-7xl">
+        Dance like<br />
+        <span class="bg-gradient-to-r from-spot-amber via-spot-pink to-spot-violet bg-clip-text text-transparent">{profile.fullName.split(' ').slice(-1)[0] || 'Prince'}.</span>
+      </h1>
+      <p class="mt-6 max-w-xl whitespace-pre-line text-lg text-stone-600 dark:text-stone-300">{profile.biography}</p>
+      <div class="mt-8 flex flex-wrap gap-3">
+        <a href="/blog/" class="rounded-full bg-spot-pink px-6 py-3 font-semibold text-white shadow-lg shadow-spot-pink/30 transition hover:-translate-y-0.5">Read the stories</a>
+        <a href="/gallery/" class="rounded-full px-6 py-3 font-semibold ring-1 ring-black/10 transition hover:bg-black/5 dark:ring-white/20 dark:hover:bg-white/10">Gallery</a>
+      </div>
+      <dl class="mt-10 flex gap-8 text-sm">
+        <div><dt class="text-stone-500">Posts</dt><dd class="font-display text-2xl font-bold">{postCount}</dd></div>
+        <div><dt class="text-stone-500">Stories</dt><dd class="font-display text-2xl font-bold">{storyCount}</dd></div>
+        {profile.followers > 0 && <div><dt class="text-stone-500">Followers</dt><dd class="font-display text-2xl font-bold">{Intl.NumberFormat('en', { notation: 'compact' }).format(profile.followers)}</dd></div>}
+      </dl>
+    </div>
+    <div class="reveal relative mx-auto aspect-square w-64 sm:w-80" data-depth="0.15">
+      <div class="ring-gradient absolute inset-0 animate-[spin_12s_linear_infinite] rounded-full blur-2xl opacity-60"></div>
+      <div class="ring-gradient relative h-full w-full rounded-full p-1.5">
+        {profile.avatar
+          ? <img src={profile.avatar} alt={profile.fullName} class="h-full w-full rounded-full border-4 border-stone-50 object-cover dark:border-stage-950" />
+          : <div class="grid h-full w-full place-items-center rounded-full border-4 border-stone-50 bg-stage-900 font-display text-7xl font-extrabold text-white dark:border-stage-950">{initials}</div>}
+      </div>
+    </div>
+  </div>
+</section>
+<script>
+  const el = document.querySelector<HTMLElement>('#hero-parallax [data-depth]');
+  if (el && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    addEventListener('scroll', () => { el.style.translate = `0 ${scrollY * 0.15}px`; }, { passive: true });
+  }
+</script>
