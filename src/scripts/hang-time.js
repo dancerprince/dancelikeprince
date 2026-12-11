@@ -247,7 +247,7 @@ async function intro() {
     audio.play('scramble');
     cover = animate(curtain, [{ transform: 'translateY(0)' }, { transform: 'translateY(-110%)' }], 620);
     const arrivals = frames.map((el, i) => animate(el, [{ transform: 'translate(55px,-92%)', opacity: .3 }, { transform: 'translate(0,0)', opacity: 1 }], 530, 240 + i * 40));
-    scramble(word, 'KIKO'); scramble(studio, 'KIKO STUDIO©');
+    scramble(word, 'KIKO'); scramble(studio, 'Prasanth Prince Diaries');
     await Promise.allSettled([cover.finished, ...arrivals.map((a) => a.finished)]);
     arrivals.forEach((a) => a.cancel());
   } finally {
