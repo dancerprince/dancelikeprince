@@ -11,6 +11,36 @@ const { title, description = profile.biography, image = profile.avatar, home = f
 const fullTitle = title ? `${title} · ${site}` : `${site} — Dance Like Prince`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = image ? new URL(image, Astro.site).href : undefined;
+// Search Console / Bing Webmaster verification codes, set as build env vars (optional).
+const googleVerify = import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION;
+const bingVerify = import.meta.env.PUBLIC_BING_SITE_VERIFICATION;
+// Person + WebSite structured data so search engines and AI assistants link the name to this site.
+const origin = Astro.site!.origin;
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Person',
+      '@id': `${origin}/#person`,
+      name: 'Prasanth Prince',
+      alternateName: ['dancelikeprince', 'Dance Like Prince', 'Dancer Prince'],
+      jobTitle: 'Dancer and choreographer',
+      description: 'Dancer and choreographer from Chennai, India; founder of Madras Mob, Chennai\'s first flash mob team.',
+      homeLocation: { '@type': 'Place', name: 'Chennai, India' },
+      url: `${origin}/`,
+      mainEntityOfPage: `${origin}/about/`,
+      sameAs: ['https://www.instagram.com/dancelikeprince/', 'https://dancerprince.wordpress.com/'],
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${origin}/#website`,
+      name: 'Prasanth Prince',
+      alternateName: 'Prasanth Prince Diaries',
+      url: `${origin}/`,
+      author: { '@id': `${origin}/#person` },
+    },
+  ],
+};
 const nav = [['/blog/', 'Timeline'], ['/gallery/', 'Gallery'], ['/stories/', 'Stories'], ['/about/', 'About']];
 ---
 <!doctype html>
@@ -26,7 +56,14 @@ const nav = [['/blog/', 'Timeline'], ['/gallery/', 'Gallery'], ['/stories/', 'St
     <meta property="og:url" content={canonical} />
     <meta property="og:type" content="website" />
     {ogImage && <meta property="og:image" content={ogImage} />}
+    <meta property="og:site_name" content={site} />
+    <meta name="author" content="Prasanth Prince" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    {googleVerify && <meta name="google-site-verification" content={googleVerify} />}
+    {bingVerify && <meta name="msvalidate.01" content={bingVerify} />}
     <meta name="twitter:card" content="summary_large_image" />
+    <link rel="me" href="https://www.instagram.com/dancelikeprince/" />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
     <link rel="alternate" type="application/rss+xml" title={site} href="/rss.xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
