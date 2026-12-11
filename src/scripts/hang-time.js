@@ -240,14 +240,14 @@ async function intro() {
   try {
     curtain.hidden = false;
     audio.play('curtain');
-    scramble(curtain.firstElementChild, 'KIKO');
+    scramble(curtain.firstElementChild, 'Prasanth Prince');
     const rise = animate(curtain, [{ transform: 'translateY(115%)' }, { transform: 'translateY(0)' }], 510);
     await rise.finished;
     rise.cancel();
     audio.play('scramble');
     cover = animate(curtain, [{ transform: 'translateY(0)' }, { transform: 'translateY(-110%)' }], 620);
     const arrivals = frames.map((el, i) => animate(el, [{ transform: 'translate(55px,-92%)', opacity: .3 }, { transform: 'translate(0,0)', opacity: 1 }], 530, 240 + i * 40));
-    scramble(word, 'KIKO'); scramble(studio, 'Prasanth Prince Diaries');
+    scramble(word, 'Prasanth\nPrince'); scramble(studio, 'Prasanth Prince Diaries');
     await Promise.allSettled([cover.finished, ...arrivals.map((a) => a.finished)]);
     arrivals.forEach((a) => a.cancel());
   } finally {

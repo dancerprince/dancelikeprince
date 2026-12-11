@@ -18,17 +18,18 @@ const { projects } = Astro.props;
     {!projects.length && <p class="hang-empty">The archive is taking shape. <a href="#timeline">Visit the timeline ↓</a></p>}
   </div>
   <header class="hang-mast">
-    <h1 data-word aria-label="KIKO – Prasanth Prince"><span aria-hidden="true">KIKO</span></h1>
+    <h1 data-word aria-label="Prasanth Prince"><span aria-hidden="true">Prasanth
+Prince</span></h1>
     <div class="hang-studio"><strong data-studio aria-label="Prasanth Prince Diaries">Prasanth Prince Diaries</strong><p>Prasanth Prince / Hang Time<br />Choreography and experiments in motion.<br />Made in Chennai, wherever it goes next.</p></div>
     <details class="hang-menu"><summary aria-label="Menu"><span></span><span></span></summary><nav aria-label="Studio"><a href="#timeline">Timeline ↓</a><a href="/gallery/">Gallery ↗</a><a href="/stories/">Stories ↗</a><a href="/about/">About ↗</a></nav></details>
   </header>
   <StudioFooter sound />
   <div class="hang-cursor" data-cursor aria-hidden="true" hidden><span>Drag</span></div>
   <dialog class="hang-loader" data-loader aria-label="Enter Hang Time">
-    <div class="loader-copy"><strong>KIKO</strong><em>Studio</em></div>
+    <div class="loader-copy"><strong>Prasanth<br />Prince</strong><em>Diaries</em></div>
     <div class="loader-controls"><output data-counter aria-label="Photos loaded">000</output><div data-enter hidden><button type="button" data-choice="on">Enter with sound</button><button type="button" data-choice="off">Enter in silence</button></div></div>
   </dialog>
-  <div class="hang-curtain" data-curtain aria-hidden="true" hidden><strong>KIKO</strong></div>
+  <div class="hang-curtain" data-curtain aria-hidden="true" hidden><strong>Prasanth Prince</strong></div>
 </section>
 <style is:global>
   .hang { position: relative; display: flex; flex-direction: column; min-height: 100svh; isolation: isolate; }
@@ -48,7 +49,7 @@ const { projects } = Astro.props;
   .hang-caption small { font: 600 .64rem/1.1 var(--ui); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
   .hang-empty { padding: 2rem; }
   .hang-mast { margin-top: auto; display: grid; grid-template-columns: 1fr auto auto; align-items: end; column-gap: clamp(1rem, 4vw, 5rem); padding: 0 clamp(1rem, 3vw, 3rem) .65rem; }
-  .hang-mast h1 { font: 900 18vw/.75 var(--display); letter-spacing: -.105em; margin-left: -.065em; }
+  .hang-mast h1 { font: 900 min(11.5vw, 10.5svh)/.82 var(--display); letter-spacing: -.07em; margin-left: -.04em; white-space: pre-line; }
   .hang-studio { font-size: clamp(.65rem, 1vw, .93rem); line-height: 1.3; padding-bottom: .2rem; }
   .hang-studio strong { display: block; margin-bottom: .4rem; font: 850 1.15em/1 var(--display); }
   .hang-menu { position: relative; z-index: 3; }
@@ -67,7 +68,7 @@ const { projects } = Astro.props;
   .hang-loader[open], .hang-curtain { display: grid; place-content: center; text-align: center; }
   .hang-loader::backdrop { background: var(--paper); }
   .loader-copy { display: grid; }
-  .loader-copy strong, .hang-curtain strong { font: 900 clamp(5rem, 19vw, 18rem)/.8 var(--display); letter-spacing: -.105em; }
+  .loader-copy strong, .hang-curtain strong { font: 900 clamp(3rem, 11vw, 11rem)/.85 var(--display); letter-spacing: -.07em; }
   .loader-copy em { font: italic clamp(2.2rem, 5vw, 5rem)/1 'Instrument Serif', Georgia, serif; }
   .loader-controls { margin-top: 2rem; min-height: 5rem; }
   .loader-controls output { font-variant-numeric: tabular-nums; font-size: .8rem; }
@@ -78,7 +79,7 @@ const { projects } = Astro.props;
   @media (max-width: 760px) {
     .hang-strip { min-height: 57svh; }
     .hang-mast { grid-template-columns: 1fr auto; row-gap: 1rem; }
-    .hang-mast h1 { grid-row: 2; grid-column: 1 / -1; font-size: 33vw; }
+    .hang-mast h1 { grid-row: 2; grid-column: 1 / -1; font-size: 18vw; }
     .hang-studio { grid-row: 1; }
     .hang-menu { grid-row: 1; grid-column: 2; }
   }
