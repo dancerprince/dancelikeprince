@@ -7,7 +7,7 @@ const { images, group = 'gallery' } = Astro.props;
   : (
   <div class="columns-2 gap-3 sm:columns-3 lg:columns-4 [&>*]:mb-3">
     {images.map((img) => (
-      <button type="button" class="reveal group relative block w-full overflow-hidden rounded-2xl" data-lightbox={img.src} data-group={group} data-caption={img.caption}>
+      <button type="button" class="group relative block w-full overflow-hidden" data-lightbox={img.src} data-group={group} data-caption={img.caption}>
         <img src={img.src} alt={img.caption || ''} loading="lazy" decoding="async" class="w-full transition duration-500 group-hover:scale-105" />
         <span class="pointer-events-none absolute inset-0 bg-spot-pink/0 transition group-hover:bg-spot-pink/10"></span>
       </button>

@@ -54,13 +54,14 @@ export async function collectProfilePostLinks(page, maxPages) {
     if (!current.length || batch + 1 >= maxPages) break;
     const previous = [...discovered.keys()];
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    try {
-      await page.waitForFunction(({ selector, ids }) => [...document.querySelectorAll(selector)].some((node) => {
-        const id = new URL(node.href).pathname.match(/\/(?:p|reel|tv)\/([\w-]+)\/?$/)?.[1];
-        return id && !ids.includes(id);
-      }), { selector: POST_LINKS, ids: previous }, { timeout: 5000 });
-    } catch (error) {
-      if (error.name !== 'TimeoutError') throw error;
+    // Poll from Node: Instagram's CSP blocks waitForFunction's string evaluation.
+    let grew = false;
+    for (let wait = 0; wait < 20 && !grew; wait++) {
+      await page.waitForTimeout(400);
+      const hrefs = await links.evaluateAll((nodes) => nodes.map((node) => node.href));
+      grew = findPostLinks(hrefs).some((link) => !previous.includes(link.id));
+    }
+    if (!grew) {
       validateProfilePage(page.url());
       break;
     }

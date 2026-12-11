@@ -1,10 +1,11 @@
 // Turns pending Instagram posts into narrative blog posts using Gemini (free tier),
 // falling back to a template when the API is missing, failing or rate limited.
 import fs from 'node:fs/promises';
+import { cleanInstagramCaption } from './lib/ig-caption.mjs';
 import { readJson, writeJson, writePost, slugify, p, sleep } from './lib/state.mjs';
 
 const KEY = process.env.GEMINI_API_KEY;
-const MODEL = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+const MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 const BATCH = Number(process.env.STORY_BATCH || 8);
 
 const hashtags = (s) => [...new Set((s.match(/#[\p{L}\p{N}_]+/gu) || []).map((t) => t.slice(1).toLowerCase()))];
@@ -22,10 +23,13 @@ async function imagePart(publicPath) {
 }
 
 async function gemini(post) {
-  const prompt = `You are the voice of Prasanth Prince, a dancer, writing his personal blog.
-Turn this Instagram post into a warm, vivid first-person blog story.
-Rules: 150-300 words of Markdown body (2-4 short paragraphs, no H1, may use one ## subheading),
+  const prompt = `You are the voice of Prasanth Prince, a dancer and choreographer from Chennai, writing his personal blog.
+Turn this Instagram post into a warm first-person blog entry with two parts:
+1. What the picture shows: describe what is actually visible (setting, mood, light, movement, expressions) and connect it to the caption.
+2. "## What it taught me": a meaningful, grounded reflection about life (growth, discipline, love, friendship, gratitude, art) that this moment suggests. Avoid clichés and preaching.
+Rules: 200-350 words of Markdown body, no H1, exactly that one ## subheading,
 do not invent specific facts (names, places, events) that are not in the caption or visible in the image,
+never mention likes, comments, shares or follower counts,
 title max 70 chars, summary max 160 chars, 3-6 lowercase tags.
 Date: ${post.takenAt}
 Location: ${post.location || 'unknown'}
@@ -81,18 +85,38 @@ function template(post) {
   };
 }
 
+// Existing Instagram posts that only have a template story, rebuilt as queue items.
+async function templatePosts() {
+  const dir = p('src/content/posts');
+  const out = [];
+  for (const file of (await fs.readdir(dir).catch(() => [])).filter((f) => f.startsWith('ig-'))) {
+    const head = (await fs.readFile(`${dir}/${file}`, 'utf8')).split(/^---\s*$/m)[1] || '';
+    const d = Object.fromEntries(head.trim().split('\n').map((l) => {
+      const i = l.indexOf(':');
+      try { return [l.slice(0, i), JSON.parse(l.slice(i + 1))]; } catch { return [l.slice(0, i), undefined]; }
+    }));
+    if (d.ai || !d.igId) continue;
+    out.push({ id: d.igId, url: d.igUrl, takenAt: new Date(d.date).toISOString(), caption: d.caption || '',
+      images: d.images || [], videos: d.videos || [], media: d.media, location: '', file, rewrite: true });
+  }
+  return out;
+}
+
 async function run() {
   const pending = await readJson('data/new-posts.json', []);
-  if (!pending.length) return console.log('[story] nothing pending');
   if (!KEY) console.warn('[story] GEMINI_API_KEY missing – using templates');
+  // New posts first, then upgrade older template-only posts with Gemini.
+  const upgrades = KEY ? (await templatePosts()).filter((x) => !pending.some((q) => q.id === x.id)) : [];
+  if (!pending.length && !upgrades.length) return console.log('[story] nothing pending');
 
   // Oldest first so dates flow naturally
   pending.sort((a, b) => a.takenAt.localeCompare(b.takenAt));
-  const batch = pending.slice(0, BATCH);
+  const batch = [...pending, ...upgrades].slice(0, BATCH);
   const done = new Set();
   let useAI = Boolean(KEY);
 
-  for (const post of batch) {
+  for (const item of batch) {
+    const post = { ...item, caption: cleanInstagramCaption(item.caption) };
     let story;
     if (useAI) {
       try {
@@ -106,14 +130,18 @@ async function run() {
         }
       }
     }
+    const ai = Boolean(story);
+    if (!ai && post.rewrite) continue; // keep the existing post until Gemini succeeds
     story ||= template(post);
     const tags = [...new Set([...(story.tags || []), ...hashtags(post.caption)])].map((t) => t.toLowerCase()).slice(0, 8);
 
-    await writePost(`ig-${post.id}-${slugify(story.title, 40)}.md`, {
-      title: story.title,
+    const title = cleanInstagramCaption(story.title) || template(post).title;
+    // Rewrites keep their file name so published URLs don't change.
+    await writePost(post.file || `ig-${post.id}-${slugify(title, 40)}.md`, {
+      title,
       date: post.takenAt,
       source: 'instagram',
-      summary: story.summary,
+      summary: cleanInstagramCaption(story.summary) || template(post).summary,
       cover: post.images[0],
       images: post.images,
       videos: post.videos,
@@ -122,7 +150,8 @@ async function run() {
       igId: post.id,
       igUrl: post.url,
       caption: post.caption,
-    }, story.body);
+      ai: ai || undefined,
+    }, cleanInstagramCaption(story.body) || template(post).body);
     done.add(post.id);
     console.log('[story] ✓', post.id, '-', story.title);
   }

@@ -1,0 +1,89 @@
+---
+import StudioFooter from './StudioFooter.astro';
+interface Project { src: string; name: string; line: string; href: string; video?: string; poster?: string }
+interface Props { projects: Project[] }
+const { projects } = Astro.props;
+---
+<section class="hang" data-hang aria-label="Hang Time: selected projects">
+  <div class="hang-strip" data-strip tabindex="0" aria-label="Selected projects. Use the left and right arrow keys to move through the strip.">
+    {projects.map((p, i) => <a class="hang-tile" href={p.href} draggable="false" data-tile data-photo={p.src} data-name={p.name} data-line={p.line} aria-label={`View project: ${p.name}`}>
+      <div class="hang-frame">
+        {p.video
+          ? <video src={p.video} poster={p.poster} preload={p.poster ? 'none' : 'metadata'} muted loop playsinline aria-hidden="true"></video>
+          : <img src={p.src} alt="" loading={i < 5 ? 'eager' : 'lazy'} decoding="async" draggable="false" />}
+        <span class="studio-pill">View project ↗</span>
+      </div>
+      <span class="hang-caption" aria-hidden="true"><strong>{p.name}</strong><small>{p.line}</small></span>
+    </a>)}
+    {!projects.length && <p class="hang-empty">The archive is taking shape. <a href="#timeline">Visit the timeline ↓</a></p>}
+  </div>
+  <header class="hang-mast">
+    <h1 data-word aria-label="KIKO – Prasanth Prince"><span aria-hidden="true">KIKO</span></h1>
+    <div class="hang-studio"><strong data-studio aria-label="KIKO STUDIO©">KIKO STUDIO©</strong><p>Prasanth Prince / Hang Time<br />Choreography and experiments in motion.<br />Made in Chennai, wherever it goes next.</p></div>
+    <details class="hang-menu"><summary aria-label="Menu"><span></span><span></span></summary><nav aria-label="Studio"><a href="#timeline">Timeline ↓</a><a href="/gallery/">Gallery ↗</a><a href="/stories/">Stories ↗</a><a href="/about/">About ↗</a></nav></details>
+  </header>
+  <StudioFooter sound />
+  <div class="hang-cursor" data-cursor aria-hidden="true" hidden><span>Drag</span></div>
+  <dialog class="hang-loader" data-loader aria-label="Enter Hang Time">
+    <div class="loader-copy"><strong>KIKO</strong><em>Studio</em></div>
+    <div class="loader-controls"><output data-counter aria-label="Photos loaded">000</output><div data-enter hidden><button type="button" data-choice="on">Enter with sound</button><button type="button" data-choice="off">Enter in silence</button></div></div>
+  </dialog>
+  <div class="hang-curtain" data-curtain aria-hidden="true" hidden><strong>KIKO</strong></div>
+</section>
+<style is:global>
+  .hang { position: relative; display: flex; flex-direction: column; min-height: 100svh; isolation: isolate; }
+  .hang-strip { display: flex; overflow-x: auto; min-height: 71vh; min-height: 71svh; outline-offset: -3px; scrollbar-width: none; }
+  .hang-strip::-webkit-scrollbar { display: none; }
+  .hang-tile { flex: 0 0 var(--tile-width); width: var(--tile-width); min-width: 0; align-self: start; text-decoration: none; -webkit-user-drag: none; user-select: none; }
+  .hang-ready .hang-strip { position: relative; overflow: clip; touch-action: pan-y; }
+  .hang-ready .hang-tile { position: absolute; left: 0; top: 0; transform: translate3d(var(--x),0,0); }
+  .hang-frame { position: relative; overflow: hidden; height: calc(var(--tile-low) * 1svh); background: var(--tile-bed); }
+  .hang-ready .hang-frame { height: var(--height); transform-origin: top center; }
+  .hang-frame :is(img,video) { width: 100%; height: 100%; object-fit: cover; transform: translateX(var(--parallax, 0px)) scale(var(--zoom, 1.025)); transition: scale .24s ease; pointer-events: none; }
+  .hang-frame .studio-pill { position: absolute; bottom: .8rem; right: .8rem; white-space: nowrap; transform: translateX(calc(100% + 1rem)); transition: transform .24s ease-out; }
+  .hang-tile:is(.is-hover,:focus-visible) .studio-pill { transform: translateX(0); }
+  .hang-caption { display: grid; gap: .22rem; opacity: 0; padding: .6rem .7rem; }
+  .hang-tile:is(.is-hover,:focus-visible) .hang-caption { opacity: 1; }
+  .hang-caption strong { font: 800 clamp(.82rem, 1.45vw, 1.45rem)/1.06 var(--display); font-stretch: 82%; letter-spacing: -.035em; text-transform: uppercase; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .hang-caption small { font: 600 .64rem/1.1 var(--ui); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  .hang-empty { padding: 2rem; }
+  .hang-mast { margin-top: auto; display: grid; grid-template-columns: 1fr auto auto; align-items: end; column-gap: clamp(1rem, 4vw, 5rem); padding: 0 clamp(1rem, 3vw, 3rem) .65rem; }
+  .hang-mast h1 { font: 900 18vw/.75 var(--display); letter-spacing: -.105em; margin-left: -.065em; }
+  .hang-studio { font-size: clamp(.65rem, 1vw, .93rem); line-height: 1.3; padding-bottom: .2rem; }
+  .hang-studio strong { display: block; margin-bottom: .4rem; font: 850 1.15em/1 var(--display); }
+  .hang-menu { position: relative; z-index: 3; }
+  .hang-menu summary { list-style: none; display: grid; place-content: center; gap: 5px; width: clamp(42px, 4.2vw, 62px); aspect-ratio: 1; background: var(--ink); cursor: pointer; }
+  .hang-menu summary::-webkit-details-marker { display: none; }
+  .hang-menu summary span { height: 2px; width: 19px; background: var(--paper); }
+  .hang-menu nav { position: absolute; right: 0; bottom: calc(100% + .5rem); display: grid; min-width: 10rem; background: var(--ink); color: var(--paper); }
+  .hang-menu nav a { padding: .65rem 1rem; font-size: .82rem; }
+  .hang-menu nav a:is(:hover,:focus-visible) { color: var(--ink); background: var(--lemon); }
+  .hang-cursor { position: fixed; z-index: 6; top: 0; left: 0; pointer-events: none; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--ink); color: var(--lemon); display: grid; place-items: center; transition: width .16s, height .16s, margin .16s; }
+  .hang-cursor span { opacity: 0; font-size: .66rem; font-weight: 700; }
+  .hang-cursor.is-drag { width: 56px; height: 56px; margin: -28px; }
+  .hang-cursor.is-drag span { opacity: 1; }
+  .hang.cursor-on, .hang.cursor-on :is(a,button,summary) { cursor: none; }
+  .hang-loader, .hang-curtain { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; color: var(--ink); background: var(--paper); margin: 0; }
+  .hang-loader[open], .hang-curtain { display: grid; place-content: center; text-align: center; }
+  .hang-loader::backdrop { background: var(--paper); }
+  .loader-copy { display: grid; }
+  .loader-copy strong, .hang-curtain strong { font: 900 clamp(5rem, 19vw, 18rem)/.8 var(--display); letter-spacing: -.105em; }
+  .loader-copy em { font: italic clamp(2.2rem, 5vw, 5rem)/1 'Instrument Serif', Georgia, serif; }
+  .loader-controls { margin-top: 2rem; min-height: 5rem; }
+  .loader-controls output { font-variant-numeric: tabular-nums; font-size: .8rem; }
+  .loader-controls [data-enter] { display: flex; justify-content: center; flex-wrap: wrap; gap: .6rem; margin: .65rem; }
+  .loader-controls button { border: 1px solid var(--ink); border-radius: 99px; padding: .6rem .9rem; font-size: .76rem; }
+  .loader-controls button:first-child { background: var(--lemon); }
+  .hang-curtain { z-index: 40; background: var(--ink); color: white; border-radius: 55% 55% 0 0 / 14% 14% 0 0; inset: -13vh 0 0; height: 113vh; pointer-events: none; }
+  @media (max-width: 760px) {
+    .hang-strip { min-height: 57svh; }
+    .hang-mast { grid-template-columns: 1fr auto; row-gap: 1rem; }
+    .hang-mast h1 { grid-row: 2; grid-column: 1 / -1; font-size: 33vw; }
+    .hang-studio { grid-row: 1; }
+    .hang-menu { grid-row: 1; grid-column: 2; }
+  }
+  @media (prefers-reduced-motion: reduce) { .hang *, .hang *::before { transition: none !important; } }
+</style>
+<script>
+  import '../scripts/hang-time.js';
+</script>

@@ -1,0 +1,18 @@
+---
+import studio from '../data/studio.json';
+const { sound = false } = Astro.props;
+---
+<footer class="studio-footer">
+  <div>
+    <span>© {new Date().getFullYear()} · prasanthprince</span><span aria-hidden="true">|</span>
+    <a href="/site-info/#privacy">Privacy</a><span aria-hidden="true">|</span>
+    <a href="/site-info/#cookies">Cookies</a>
+    {sound && <><span aria-hidden="true">|</span><button type="button" data-sound aria-label="Sound effects" aria-pressed="false" title="Unmute sound effects">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/><path class="mute-mark" d="M3 3l18 18" stroke-width="2.2"/></svg>
+    </button></>}
+  </div>
+  <div>
+    {studio.linkedin && <><a href={studio.linkedin} rel="me noopener">LinkedIn</a><span aria-hidden="true">|</span></>}
+    <a href={studio.instagram} rel="me noopener">Instagram ↗</a>
+  </div>
+</footer>

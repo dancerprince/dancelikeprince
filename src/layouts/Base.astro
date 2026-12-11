@@ -1,22 +1,20 @@
 ---
 import '../styles/global.css';
-import ThemeToggle from '../components/ThemeToggle.astro';
+import '../styles/studio.css';
 import Lightbox from '../components/Lightbox.astro';
+import StudioFooter from '../components/StudioFooter.astro';
 import profile from '../data/profile.json';
 
-interface Props { title?: string; description?: string; image?: string; }
+interface Props { title?: string; description?: string; image?: string; home?: boolean; }
 const site = 'Prasanth Prince';
-const { title, description = profile.biography, image = profile.avatar } = Astro.props;
+const { title, description = profile.biography, image = profile.avatar, home = false } = Astro.props;
 const fullTitle = title ? `${title} · ${site}` : `${site} — Dance Like Prince`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const ogImage = image ? new URL(image, Astro.site).href : undefined;
-const nav = [
-  ['/', 'Home'], ['/blog/', 'Blog'], ['/stories/', 'Stories'], ['/gallery/', 'Gallery'], ['/about/', 'About'],
-];
-const path = Astro.url.pathname;
+const nav = [['/blog/', 'Timeline'], ['/gallery/', 'Gallery'], ['/stories/', 'Stories'], ['/about/', 'About']];
 ---
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -32,42 +30,17 @@ const path = Astro.url.pathname;
     <link rel="alternate" type="application/rss+xml" title={site} href="/rss.xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
-    <script is:inline>
-      const t = localStorage.getItem('theme');
-      if (t === 'light' || (!t && matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.classList.remove('dark');
-    </script>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@82..100,800..900&family=Instrument+Serif:ital@1&family=Inter:wght@400..800&display=swap" rel="stylesheet" />
   </head>
-  <body class="min-h-screen">
-    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 chip bg-white dark:bg-stage-900">Skip to content</a>
-    <header class="sticky top-0 z-40 border-b border-black/5 bg-stone-50/70 backdrop-blur-xl dark:border-white/5 dark:bg-stage-950/70">
-      <nav class="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3" aria-label="Main">
-        <a href="/" class="mr-auto font-display text-lg font-extrabold">
-          prasanth<span class="text-spot-pink">.</span>prince
-        </a>
-        <ul class="no-scrollbar flex gap-1 overflow-x-auto text-sm">
-          {nav.map(([href, label]) => {
-            const active = href === '/' ? path === '/' : path.startsWith(href);
-            return (
-              <li><a href={href} aria-current={active ? 'page' : undefined}
-                class:list={['rounded-full px-3 py-1.5 transition hover:bg-black/5 dark:hover:bg-white/10', active && 'bg-black/5 font-semibold dark:bg-white/10']}>{label}</a></li>
-            );
-          })}
-        </ul>
-        <ThemeToggle />
-      </nav>
-    </header>
+  <body class="studio min-h-screen">
+    <a href={home ? '#timeline' : '#main'} class="studio-skip studio-pill">Skip to {home ? 'timeline' : 'content'}</a>
+    {!home && <header><nav class="studio-nav" aria-label="Main">
+      <a class="font-display text-lg" href="/">Prasanth Prince</a>
+      <div>{nav.map(([href, label]) => <a href={href} aria-current={Astro.url.pathname === href ? 'page' : undefined}>{label}</a>)}</div>
+    </nav></header>}
     <main id="main"><slot /></main>
-    <footer class="mt-24 border-t border-black/5 py-10 text-center text-sm text-stone-500 dark:border-white/5">
-      <p>© {new Date().getFullYear()} Prasanth Prince ·
-        <a class="hover:text-spot-pink" href={`https://www.instagram.com/${profile.username}/`} rel="me noopener" target="_blank">@{profile.username}</a> ·
-        <a class="hover:text-spot-pink" href="/rss.xml">RSS</a></p>
-    </footer>
+    {!home && <div class="mt-16"><StudioFooter /></div>}
     <Lightbox />
-    <script>
-      const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -10% 0px' });
-      document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
-    </script>
   </body>
 </html>

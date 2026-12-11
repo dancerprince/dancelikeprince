@@ -72,7 +72,15 @@ async function run() {
     const slug = item.slug || slugify(decode(item.title?.rendered));
     const terms = (item._embedded?.['wp:term'] || []).flat().map((t) => t.name);
     const featured = item._embedded?.['wp:featuredmedia']?.[0]?.source_url;
-    const { html, images } = await localiseImages(item.content?.rendered || '', slug);
+    let { html, images } = await localiseImages(item.content?.rendered || '', slug);
+    const videos = [];
+    for (const [tag, url] of [...html.matchAll(/<video\b[^>]*\bsrc="([^"]+)"[^>]*>/g)]) {
+      const local = await download(url.split('?')[0], `media/wp/${slug}/clip-${videos.length}`, 'video');
+      if (local) {
+        videos.push(local);
+        html = html.replace(tag, tag.replace(url, local).replace('<video ', '<video playsinline preload="none" '));
+      }
+    }
     const cover = featured ? await download(featured.split('?')[0], `media/wp/${slug}/cover`) : images[0];
 
     await writePost(`wp-${slug}.md`, {
@@ -82,6 +90,7 @@ async function run() {
       summary: decode(item.excerpt?.rendered).slice(0, 280),
       cover: cover || undefined,
       images: [cover, ...images].filter((v, i, a) => v && a.indexOf(v) === i),
+      videos,
       tags: [...new Set(terms)].filter((t) => t !== 'Uncategorized'),
       wpUrl: item.link,
     }, html);

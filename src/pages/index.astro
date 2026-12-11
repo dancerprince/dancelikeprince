@@ -1,38 +1,19 @@
 ---
 import Base from '../layouts/Base.astro';
-import Hero from '../components/Hero.astro';
-import StoriesRing from '../components/StoriesRing.astro';
-import PostCard from '../components/PostCard.astro';
-import Gallery from '../components/Gallery.astro';
-import stories from '../data/stories.json';
+import HangTime from '../components/HangTime.astro';
+import Timeline from '../components/Timeline.astro';
 import { getPosts } from '../lib/posts';
 
 const posts = await getPosts();
-const latest = posts.slice(0, 7);
-const photos = posts.flatMap((p) => p.data.images.slice(0, 1).map((src) => ({ src, caption: p.data.title }))).slice(0, 12);
-const storyCount = (stories as any[]).reduce((n, g) => n + g.items.length, 0);
+const date = new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+const projects = posts.flatMap(({ slug, data }) => {
+  const video = data.videos[0];
+  const poster = data.cover || data.images[0];
+  const src = poster || video;
+  return src ? [{ src, video, poster, name: data.title, line: `${data.source === 'instagram' ? 'Instagram' : 'WordPress journal'} / ${date.format(data.date)}`, href: `/blog/${slug}/` }] : [];
+}).slice(0, 12);
 ---
-<Base>
-  <Hero postCount={posts.length} storyCount={storyCount} />
-  <StoriesRing limit={20} />
-
-  <section class="mx-auto mt-12 max-w-6xl px-4">
-    <div class="mb-6 flex items-end justify-between">
-      <h2 class="text-3xl font-bold">Latest stories</h2>
-      <a href="/blog/" class="text-sm font-semibold text-spot-pink hover:underline">All posts →</a>
-    </div>
-    {latest.length === 0
-      ? <p class="card p-10 text-center text-stone-500">No posts yet. Run <code>npm run import:wp</code> and <code>npm run sync</code>.</p>
-      : <div class="grid gap-5 sm:grid-cols-2 md:grid-cols-3">{latest.map((p, i) => <PostCard post={p} featured={i === 0} />)}</div>}
-  </section>
-
-  {photos.length > 0 && (
-    <section class="mx-auto mt-20 max-w-6xl px-4">
-      <div class="mb-6 flex items-end justify-between">
-        <h2 class="text-3xl font-bold">From the floor</h2>
-        <a href="/gallery/" class="text-sm font-semibold text-spot-pink hover:underline">Full gallery →</a>
-      </div>
-      <Gallery images={photos} group="home" />
-    </section>
-  )}
+<Base home title="Hang Time" description="Hang Time, the moving gallery and dance archive of Prasanth Prince.">
+  <HangTime projects={projects} />
+  <Timeline posts={posts} onHome />
 </Base>

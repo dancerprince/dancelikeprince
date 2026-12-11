@@ -1,45 +1,9 @@
 ---
 import Base from '../../layouts/Base.astro';
-import PostCard from '../../components/PostCard.astro';
+import Timeline from '../../components/Timeline.astro';
 import { getPosts } from '../../lib/posts';
-
 const posts = await getPosts();
-const years = [...new Set(posts.map((p) => p.data.date.getFullYear()))].sort((a, b) => b - a);
 ---
-<Base title="Blog" description="Every story, from Instagram moments to the old journal.">
-  <section class="spotlight">
-    <div class="mx-auto max-w-6xl px-4 pb-8 pt-14">
-      <h1 class="text-5xl font-extrabold">The Blog</h1>
-      <p class="mt-3 text-stone-600 dark:text-stone-300">{posts.length} stories — Instagram moments and the archived journal.</p>
-      <div class="mt-8 flex flex-wrap gap-2" id="filters">
-        <button class="chip" data-f="source" data-v="all" aria-pressed="true">All</button>
-        <button class="chip" data-f="source" data-v="instagram" aria-pressed="false">Instagram</button>
-        <button class="chip" data-f="source" data-v="wordpress" aria-pressed="false">Journal</button>
-        <span class="mx-2 w-px bg-black/10 dark:bg-white/15"></span>
-        <button class="chip" data-f="year" data-v="all" aria-pressed="true">Any year</button>
-        {years.map((y) => <button class="chip" data-f="year" data-v={String(y)} aria-pressed="false">{y}</button>)}
-      </div>
-    </div>
-  </section>
-  <div id="grid" class="mx-auto grid max-w-6xl gap-5 px-4 sm:grid-cols-2 md:grid-cols-3">
-    {posts.map((p) => <PostCard post={p} />)}
-  </div>
-  <p id="empty" class="hidden py-20 text-center text-stone-500">Nothing matches those filters.</p>
+<Base title="Timeline" description="The Prasanth Prince archive: Instagram and WordPress in chronological order.">
+  <Timeline posts={posts} />
 </Base>
-<script>
-  const state: Record<string, string> = { source: 'all', year: 'all' };
-  const cards = [...document.querySelectorAll<HTMLElement>('#grid > article')];
-  document.querySelectorAll<HTMLButtonElement>('#filters [data-f]').forEach((b) =>
-    b.addEventListener('click', () => {
-      const f = b.dataset.f!;
-      state[f] = b.dataset.v!;
-      document.querySelectorAll<HTMLElement>(`#filters [data-f="${f}"]`).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-      let shown = 0;
-      cards.forEach((c) => {
-        const ok = (state.source === 'all' || c.dataset.source === state.source) && (state.year === 'all' || c.dataset.year === state.year);
-        c.hidden = !ok; if (ok) { shown++; c.classList.add('in'); }
-      });
-      document.getElementById('empty')!.classList.toggle('hidden', shown > 0);
-    }),
-  );
-</script>

@@ -18,6 +18,7 @@ const posts = defineCollection({
     igUrl: z.string().optional(),
     wpUrl: z.string().optional(),
     caption: z.string().optional(),
+    ai: z.boolean().optional(),
   }),
 });
 

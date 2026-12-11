@@ -1,0 +1,99 @@
+---
+import type { CollectionEntry } from 'astro:content';
+interface Props { posts: CollectionEntry<'posts'>[]; onHome?: boolean }
+const { posts, onHome = false } = Astro.props;
+const year = (p: CollectionEntry<'posts'>) => String(p.data.date.getUTCFullYear());
+const years = [...new Set(posts.map(year))];
+const date = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', timeZone: 'UTC' });
+const Title = onHome ? 'h2' : 'h1';
+const Year = onHome ? 'h3' : 'h2';
+const Entry = onHome ? 'h4' : 'h3';
+---
+<section class="timeline" id="timeline" aria-labelledby="timeline-title">
+  <header class="timeline-header">
+    <div><p class="timeline-kicker">Prasanth Prince / The archive</p><Title id="timeline-title">In motion.</Title></div>
+    <p>A timeline of performances, rehearsals and moments in between. From Instagram and the original WordPress journal.</p>
+  </header>
+  <div class="timeline-filters" hidden>
+    <label>Source <select data-filter="source"><option value="all">All sources</option><option value="instagram">Instagram</option><option value="wordpress">WordPress</option></select></label>
+    <label>Year <select data-filter="year"><option value="all">All years</option>{years.map((y) => <option>{y}</option>)}</select></label>
+    <output aria-live="polite"></output>
+  </div>
+  {years.map((y) => <section class="timeline-year" data-year={y} aria-label={y}>
+    <Year>{y}</Year>
+    <ol>
+      {posts.filter((p) => year(p) === y).map(({ slug, data: d }) => {
+        const cover = d.cover || d.images[0];
+        const clip = d.videos[0];
+        return <li class="timeline-entry" data-source={d.source}>
+          <div class="timeline-date"><time datetime={d.date.toISOString()}>{date.format(d.date)}</time><span>{d.source === 'instagram' ? 'Instagram' : 'WordPress'}</span></div>
+          <a class="timeline-link" href={`/blog/${slug}/`}>
+            {(cover || clip) && <div class="timeline-media">
+              {cover ? <img src={cover} alt="" loading="lazy" decoding="async" /> : <video src={clip} preload="metadata" muted playsinline aria-hidden="true"></video>}
+              {clip && <span aria-hidden="true">▶</span>}
+            </div>}
+            <div><Entry>{d.title} <span aria-hidden="true">↗</span></Entry>{d.summary && <p>{d.summary}</p>}</div>
+          </a>
+        </li>;
+      })}
+    </ol>
+  </section>)}
+  <p data-empty hidden={posts.length > 0}>No entries match this view.</p>
+</section>
+<style>
+  .timeline { width: min(100%, 85rem); margin-inline: auto; padding: clamp(2.5rem, 8vw, 8rem) clamp(1rem, 4vw, 4rem); scroll-margin-top: 2rem; }
+  .timeline-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 1rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--ink); }
+  .timeline-header :is(h1,h2) { font-size: clamp(3.8rem, 10vw, 9rem); line-height: .9; letter-spacing: -.085em; }
+  .timeline-header > p { max-width: 26rem; font-size: .9rem; }
+  .timeline-kicker, .timeline-filters, .timeline-date { font-size: .68rem; text-transform: uppercase; letter-spacing: .09em; font-weight: 700; }
+  .timeline-kicker { margin-bottom: .8rem; }
+  .timeline-filters { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.1rem; padding-block: .9rem; border-bottom: 1px solid var(--rule); }
+  .timeline-filters select { border: 1px solid var(--rule); padding: .4rem .5rem; background: transparent; }
+  .timeline-filters output { color: var(--muted); }
+  .timeline-year { display: grid; grid-template-columns: minmax(4rem, .28fr) 1fr; gap: clamp(.7rem, 4vw, 4rem); border-bottom: 1px solid var(--ink); }
+  .timeline-year > :is(h2,h3) { font-size: clamp(1.65rem, 5vw, 5rem); position: sticky; top: .75rem; align-self: start; padding-block: .7rem; letter-spacing: -.08em; }
+  .timeline-entry { display: grid; grid-template-columns: 6rem 1fr; gap: clamp(.6rem, 2vw, 2rem); padding: 1rem 0; }
+  .timeline-entry:not(:last-child) { border-bottom: 1px solid var(--rule); }
+  .timeline-date span { display: block; color: var(--muted); margin-top: .25rem; }
+  .timeline-link { display: grid; grid-template-columns: minmax(7rem, .62fr) 1fr; align-items: center; gap: clamp(.75rem, 2vw, 2rem); }
+  .timeline-link > :only-child { grid-column: 1 / -1; }
+  .timeline-link:hover :is(h3,h4) { text-decoration: underline; text-underline-offset: .15em; }
+  .timeline-link :is(h3,h4) { font: 850 clamp(1.25rem, 3vw, 2.6rem)/1 var(--display); letter-spacing: -.04em; }
+  .timeline-link p { margin-top: .6rem; font-size: .82rem; color: var(--muted); }
+  .timeline-media { position: relative; overflow: hidden; aspect-ratio: 4 / 3; background: var(--tile-bed); }
+  .timeline-media :is(img,video) { width: 100%; height: 100%; object-fit: cover; }
+  .timeline-media span { position: absolute; bottom: .5rem; left: .5rem; padding: .25rem .45rem; background: var(--lemon); font-size: .65rem; }
+  [data-empty] { padding: 2rem 0; }
+  @media (max-width: 680px) {
+    .timeline-entry { grid-template-columns: 1fr; }
+    .timeline-date span { display: inline; margin-left: .55rem; }
+    .timeline-link { grid-template-columns: 1fr; }
+  }
+</style>
+<script>
+  for (const section of document.querySelectorAll('.timeline')) {
+    const filters = section.querySelector<HTMLElement>('.timeline-filters')!;
+    const source = filters.querySelector<HTMLSelectElement>('[data-filter="source"]')!;
+    const year = filters.querySelector<HTMLSelectElement>('[data-filter="year"]')!;
+    const output = filters.querySelector('output')!;
+    const empty = section.querySelector<HTMLElement>('[data-empty]')!;
+    const groups = [...section.querySelectorAll<HTMLElement>('[data-year]')];
+    const update = () => {
+      let total = 0;
+      for (const group of groups) {
+        let count = 0;
+        for (const row of group.querySelectorAll<HTMLElement>('[data-source]')) {
+          row.hidden = (source.value !== 'all' && source.value !== row.dataset.source) || (year.value !== 'all' && year.value !== group.dataset.year);
+          if (!row.hidden) count++;
+        }
+        group.hidden = !count;
+        total += count;
+      }
+      empty.hidden = Boolean(total);
+      output.value = `${total} ${total === 1 ? 'entry' : 'entries'}`;
+    };
+    filters.hidden = false;
+    filters.addEventListener('change', update);
+    update();
+  }
+</script>

@@ -4,14 +4,25 @@ import Gallery from '../components/Gallery.astro';
 import { getPosts } from '../lib/posts';
 const posts = await getPosts();
 const images = posts.flatMap((p) => p.data.images.map((src) => ({ src, caption: p.data.title })));
-const unique = images.filter((img, i, a) => a.findIndex((x) => x.src === img.src) === i);
+const unique = [...new Map(images.map((img) => [img.src, img])).values()];
+const clips = posts.flatMap((p) => p.data.videos.map((src) => ({ src, title: p.data.title, poster: p.data.cover, href: `/blog/${p.slug}/` })));
 ---
 <Base title="Gallery" description="Every frame from the stage, the street and the studio.">
   <section class="spotlight">
     <div class="mx-auto max-w-6xl px-4 pb-8 pt-14">
-      <h1 class="text-5xl font-extrabold">Gallery</h1>
-      <p class="mt-3 text-stone-600 dark:text-stone-300">{unique.length} frames. Click any photo to open it full screen, then use the arrow keys or swipe.</p>
+      <p class="text-xs font-bold uppercase tracking-wider">Prasanth Prince / The archive</p>
+      <h1 class="mt-3 text-[clamp(3.8rem,10vw,9rem)] leading-none tracking-[-.085em]">Gallery.</h1>
+      <p class="mt-3 text-sm text-stone-600">{unique.length} photographs and {clips.length} films. Open any photograph to see it full screen.</p>
     </div>
   </section>
-  <section class="mx-auto max-w-6xl px-4"><Gallery images={unique} /></section>
+  <section class="mx-auto max-w-6xl px-4" aria-label="Photographs"><Gallery images={unique} /></section>
+  {clips.length > 0 && <section class="mx-auto mt-12 max-w-6xl px-4">
+    <h2 class="mb-5 border-b border-black pb-3 text-3xl">Films</h2>
+    <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {clips.map((clip) => <article>
+        <video src={clip.src} poster={clip.poster} preload="none" controls playsinline aria-label={clip.title} class="aspect-video w-full bg-black object-contain"></video>
+        <a class="mt-2 inline-block font-bold hover:underline" href={clip.href}>{clip.title} ↗</a>
+      </article>)}
+    </div>
+  </section>}
 </Base>

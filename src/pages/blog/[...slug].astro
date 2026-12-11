@@ -61,7 +61,8 @@ const date = d.date.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric
       </details>
     )}
     <div class="mt-8 flex flex-wrap gap-3">
-      {d.igUrl && <a href={d.igUrl} target="_blank" rel="noopener" class="rounded-full bg-gradient-to-r from-spot-amber via-spot-pink to-spot-violet px-5 py-2.5 font-semibold text-white">View on Instagram ↗</a>}
+      {d.igUrl && <a href={d.igUrl} target="_blank" rel="noopener" class="studio-pill">View on Instagram ↗</a>}
+      {d.wpUrl && <a href={d.wpUrl} target="_blank" rel="noopener" class="studio-pill">Original WordPress post ↗</a>}
     </div>
 
     <nav class="mt-16 grid gap-4 sm:grid-cols-2" aria-label="More posts">

@@ -1,6 +1,8 @@
 # prasanthprince.supercx.in
 
-A free static blog built with Astro and Tailwind. It mirrors **@dancelikeprince** on Instagram and permanently archives **dancerprince.wordpress.com**.
+A static Astro archive for **@dancelikeprince** and **dancerprince.wordpress.com**. Hang Time uses plain HTML, CSS, JavaScript and Web Audio; the browser synthesizes the effects without audio files.
+
+The homepage showcases up to 12 projects; the timeline lists every imported entry. Drag, use the arrow keys, scroll horizontally on a trackpad, or use Shift + mouse wheel to move the strip. A focused strip also accepts the mouse wheel without Shift. Use `/?embed` to skip the introduction. Reduced-motion preferences disable automatic drift and text scrambling. Set the LinkedIn URL in `src/data/studio.json` when available. The paper, ink, accent and tile dimensions are in the `CUSTOMISE` block in `src/styles/studio.css`.
 
 - **Agentic browser sync**: Playwright runs in GitHub Actions every 6 hours. It pulls new posts, live stories and highlights.
 - **AI stories**: Gemini (free tier) turns each new post into a blog story. If the key is missing or rate-limited, it falls back to a template.

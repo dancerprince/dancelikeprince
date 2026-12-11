@@ -53,6 +53,7 @@ test('the rendered-profile fallback creates one blog post after the profile endp
   await Promise.all([
     cp(new URL('../scraper/story-writer.mjs', import.meta.url), join(root, 'scraper', 'story-writer.mjs')),
     cp(new URL('../scraper/lib/state.mjs', import.meta.url), join(root, 'scraper', 'lib', 'state.mjs')),
+    cp(new URL('../scraper/lib/ig-caption.mjs', import.meta.url), join(root, 'scraper', 'lib', 'ig-caption.mjs')),
     writeFile(join(root, 'data', 'new-posts.json'), JSON.stringify(pending)),
   ]);
   const { stdout } = await promisify(execFile)(process.execPath, [join(root, 'scraper', 'story-writer.mjs')], {
